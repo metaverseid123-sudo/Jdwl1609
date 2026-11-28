@@ -1,0 +1,28 @@
+{
+  "name": "Jadwal Piket Kodim 1609/Buleleng",
+  "short_name": "Piket 1609",
+  "description": "Aplikasi Jadwal Piket Kodim 1609/Buleleng",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1a4d2e",
+  "theme_color": "#1a4d2e",
+  "lang": "id",
+  "dir": "ltr",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

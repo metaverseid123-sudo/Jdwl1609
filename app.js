@@ -7,6 +7,7 @@ const $ = (id) => document.getElementById(id);
 let personnel = [];
 let scheduleRows = [];
 let currentRole = null;
+let selectedUserMonth = currentMonthValue();
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (char) => ({
@@ -19,11 +20,14 @@ function showMessage(id, text, isError = false) {
   el.hidden = !text;
   el.classList.toggle('error', isError);
 }
+function currentMonthValue(date = new Date()) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+}
 function dateParts(date) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
-  return { year, month, day, iso: `${year}-${month}-${day}` };
+  return { iso: `${year}-${month}-${day}` };
 }
 function formatDate(value) {
   if (!value) return '-';
@@ -32,9 +36,10 @@ function formatDate(value) {
     day: '2-digit', month: '2-digit', year: 'numeric'
   });
 }
-function monthRange(date = new Date()) {
-  const first = new Date(date.getFullYear(), date.getMonth(), 1);
-  const next = new Date(date.getFullYear(), date.getMonth() + 1, 1);
+function monthRange(monthValue = selectedUserMonth) {
+  const [year, month] = monthValue.split('-').map(Number);
+  const first = new Date(year, month - 1, 1);
+  const next = new Date(year, month, 1);
   return {
     start: dateParts(first).iso,
     endExclusive: dateParts(next).iso,
@@ -61,9 +66,16 @@ function switchTab(name) {
 document.querySelectorAll('.tabs button').forEach((button) => button.addEventListener('click', () => switchTab(button.dataset.tab)));
 window.addEventListener('app-role-selected', async (event) => {
   currentRole = event.detail.role;
+  if (event.detail.month) selectedUserMonth = event.detail.month;
   $('filterTgl').value = '';
   switchTab('jadwal');
   if (isAdmin()) await loadPersonel();
+});
+window.addEventListener('user-month-changed', (event) => {
+  if (!isAdmin() && /^\d{4}-\d{2}$/.test(event.detail.month || '')) {
+    selectedUserMonth = event.detail.month;
+    loadJadwal();
+  }
 });
 
 async function loadPersonel() {
@@ -135,7 +147,7 @@ $('savePersonelBtn').addEventListener('click', async () => {
 function renderJadwal(rows) {
   const container = $('listJadwal');
   if (!rows.length) {
-    container.innerHTML = '<p class="muted">Tidak ada jadwal untuk periode ini.</p>';
+    container.innerHTML = '<p class="muted">Tidak ada jadwal untuk bulan/periode ini.</p>';
     return;
   }
   container.innerHTML = `<div class="table-wrap"><table><thead><tr><th>No.</th><th>Tanggal</th><th>Nama Personel</th><th>Koramil</th><th>Keterangan</th>${isAdmin() ? '<th>Aksi</th>' : ''}</tr></thead><tbody>${rows.map((row, index) => `
@@ -150,8 +162,7 @@ async function loadJadwal() {
     const filter = $('filterTgl').value;
     if (filter) query = query.eq('tanggal', filter);
   } else {
-    // User automatically sees all schedule rows for the current month, without a date picker.
-    const range = monthRange();
+    const range = monthRange(selectedUserMonth);
     query = query.gte('tanggal', range.start).lt('tanggal', range.endExclusive);
   }
   const { data, error } = await query;
@@ -161,7 +172,7 @@ async function loadJadwal() {
   }
   scheduleRows = data || [];
   renderJadwal(scheduleRows);
-  if (!isAdmin()) $('printDate').textContent = `Jadwal bulan ${monthRange().label}`;
+  if (!isAdmin()) $('printDate').textContent = `Jadwal bulan ${monthRange(selectedUserMonth).label}`;
 }
 $('filterTgl').addEventListener('change', () => { if (isAdmin()) loadJadwal(); });
 $('resetFilterBtn').addEventListener('click', () => { $('filterTgl').value = ''; loadJadwal(); });
@@ -169,7 +180,7 @@ $('printBtn').addEventListener('click', () => {
   if (!scheduleRows.length) return showMessage('appMessage', 'Tidak ada jadwal untuk dicetak.', true);
   $('printDate').textContent = isAdmin()
     ? ($('filterTgl').value ? `Tanggal ${formatDate($('filterTgl').value)}` : 'Seluruh jadwal')
-    : `Jadwal bulan ${monthRange().label}`;
+    : `Jadwal bulan ${monthRange(selectedUserMonth).label}`;
   window.print();
 });
 function resetJadwalForm() {

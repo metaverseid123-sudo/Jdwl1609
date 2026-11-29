@@ -9,7 +9,6 @@ const pinInput = document.getElementById('adminPin');
 const pinError = document.getElementById('pinError');
 let deferredInstallPrompt = null;
 
-// This UI distinction is not server-side authorization. Use server-side policies for real access control.
 const roleStyles = document.createElement('style');
 roleStyles.textContent = `
   body[data-role="user"] [data-tab="tambah"],
@@ -21,8 +20,41 @@ roleStyles.textContent = `
   body[data-role="user"] #resetFilterBtn,
   body[data-role="user"] .table-actions,
   body[data-role="user"] .person-editor { display: none !important; }
+  #userMonthControl { display: none; align-items: center; gap: 8px; }
+  #userMonthControl label { margin: 0; white-space: nowrap; }
+  #userMonthControl input { width: auto; min-width: 175px; }
+  body[data-role="user"] #userMonthControl { display: flex; }
 `;
 document.head.append(roleStyles);
+
+function currentMonthValue(date = new Date()) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+}
+function ensureUserMonthPicker() {
+  let control = document.getElementById('userMonthControl');
+  if (control) return control;
+  const toolbar = document.querySelector('#view-jadwal .toolbar .row');
+  const dateFilter = document.getElementById('filterTgl');
+  if (!toolbar || !dateFilter) return null;
+  control = document.createElement('div');
+  control.id = 'userMonthControl';
+  const label = document.createElement('label');
+  label.htmlFor = 'userMonthPicker';
+  label.textContent = 'Bulan jadwal';
+  const picker = document.createElement('input');
+  picker.type = 'month';
+  picker.id = 'userMonthPicker';
+  picker.value = currentMonthValue();
+  picker.setAttribute('aria-label', 'Pilih bulan jadwal');
+  picker.addEventListener('change', () => {
+    if (/^\d{4}-\d{2}$/.test(picker.value)) {
+      window.dispatchEvent(new CustomEvent('user-month-changed', { detail: { month: picker.value } }));
+    }
+  });
+  control.append(label, picker);
+  toolbar.insertBefore(control, dateFilter);
+  return control;
+}
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
@@ -43,8 +75,12 @@ function openDashboard(role) {
   pinForm.hidden = true;
   pinInput.value = '';
   pinError.hidden = true;
+  const picker = ensureUserMonthPicker()?.querySelector('#userMonthPicker');
+  if (role === 'user' && picker) picker.value = currentMonthValue();
   document.querySelector('[data-tab="jadwal"]')?.click();
-  window.dispatchEvent(new CustomEvent('app-role-selected', { detail: { role } }));
+  window.dispatchEvent(new CustomEvent('app-role-selected', {
+    detail: { role, month: role === 'user' && picker ? picker.value : undefined }
+  }));
 }
 
 document.querySelector('[data-role-choice="admin"]').addEventListener('click', () => {

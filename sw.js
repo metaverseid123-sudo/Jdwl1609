@@ -1,4 +1,4 @@
-const CACHE_NAME = 'piket1609-v5';
+const CACHE_NAME = 'piket1609-v6';
 const APP_SHELL = [
   './', './index.html', './app.js', './pwa-role.js', './supabase-config.js', './manifest.json',
   './web-app-manifest-192x192.png', './web-app-manifest-512x512.png', './apple-touch-icon.png',
@@ -13,7 +13,6 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   const url = new URL(request.url);
-  // Never cache dynamic Supabase or Apps Script requests.
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
   if (request.mode === 'navigate') {
     event.respondWith(fetch(request).then((response) => {

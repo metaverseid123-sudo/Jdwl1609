@@ -19,12 +19,27 @@ function showMessage(id, text, isError = false) {
   el.hidden = !text;
   el.classList.toggle('error', isError);
 }
+function dateParts(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return { year, month, day, iso: `${year}-${month}-${day}` };
+}
 function formatDate(value) {
   if (!value) return '-';
   const date = new Date(`${String(value).slice(0, 10)}T00:00:00`);
   return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleDateString('id-ID', {
     day: '2-digit', month: '2-digit', year: 'numeric'
   });
+}
+function monthRange(date = new Date()) {
+  const first = new Date(date.getFullYear(), date.getMonth(), 1);
+  const next = new Date(date.getFullYear(), date.getMonth() + 1, 1);
+  return {
+    start: dateParts(first).iso,
+    endExclusive: dateParts(next).iso,
+    label: first.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })
+  };
 }
 function api(action, extra = {}) {
   return fetch(WEB_APP_URL, {
@@ -37,19 +52,22 @@ function api(action, extra = {}) {
 }
 function isAdmin() { return currentRole === 'admin'; }
 function switchTab(name) {
+  if (!isAdmin() && name !== 'jadwal') name = 'jadwal';
   document.querySelectorAll('.tabs button').forEach((button) => button.classList.toggle('active', button.dataset.tab === name));
   document.querySelectorAll('.view').forEach((view) => { view.hidden = view.id !== `view-${name}`; });
   if (name === 'jadwal') loadJadwal();
-  if (name === 'personel') loadPersonel();
+  if (name === 'personel' && isAdmin()) loadPersonel();
 }
 document.querySelectorAll('.tabs button').forEach((button) => button.addEventListener('click', () => switchTab(button.dataset.tab)));
 window.addEventListener('app-role-selected', async (event) => {
   currentRole = event.detail.role;
-  await Promise.all([loadJadwal(), loadPersonel()]);
+  $('filterTgl').value = '';
+  switchTab('jadwal');
+  if (isAdmin()) await loadPersonel();
 });
 
 async function loadPersonel() {
-  if (!currentRole) return;
+  if (!isAdmin()) return;
   try {
     const result = await api('getPersonel');
     if (!result.ok) throw new Error(result.error || 'Gagal memuat personel.');
@@ -69,14 +87,14 @@ function renderPersonel() {
     container.innerHTML = '<p class="muted">Belum ada personel.</p>';
     return;
   }
-  container.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Nama</th><th>Pangkat</th><th>Koramil</th><th>Email</th>${isAdmin() ? '<th>Aksi</th>' : ''}</tr></thead><tbody>${personnel.map((person) => `
+  container.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Nama</th><th>Pangkat</th><th>Koramil</th><th>Email</th><th>Aksi</th></tr></thead><tbody>${personnel.map((person) => `
     <tr><td>${escapeHtml(person.Nama || '-')}</td><td>${escapeHtml(person.Pangkat || '-')}</td><td>${escapeHtml(person.Koramil || '-')}</td><td>${escapeHtml(person.Email || '-')}</td>
-    ${isAdmin() ? `<td><div class="table-actions"><button type="button" data-edit-person="${escapeHtml(person.ID)}">Edit</button><button type="button" class="danger" data-delete-person="${escapeHtml(person.ID)}">Hapus</button></div></td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+    <td><div class="table-actions"><button type="button" data-edit-person="${escapeHtml(person.ID)}">Edit</button><button type="button" class="danger" data-delete-person="${escapeHtml(person.ID)}">Hapus</button></div></td></tr>`).join('')}</tbody></table></div>`;
 }
 $('listPersonel').addEventListener('click', async (event) => {
+  if (!isAdmin()) return;
   const editId = event.target.dataset.editPerson;
   const deleteId = event.target.dataset.deletePerson;
-  if (!isAdmin()) return;
   if (editId) {
     const person = personnel.find((item) => String(item.ID) === editId);
     if (!person) return;
@@ -117,7 +135,7 @@ $('savePersonelBtn').addEventListener('click', async () => {
 function renderJadwal(rows) {
   const container = $('listJadwal');
   if (!rows.length) {
-    container.innerHTML = '<p class="muted">Belum ada jadwal pada tanggal ini.</p>';
+    container.innerHTML = '<p class="muted">Tidak ada jadwal untuk periode ini.</p>';
     return;
   }
   container.innerHTML = `<div class="table-wrap"><table><thead><tr><th>No.</th><th>Tanggal</th><th>Nama Personel</th><th>Koramil</th><th>Keterangan</th>${isAdmin() ? '<th>Aksi</th>' : ''}</tr></thead><tbody>${rows.map((row, index) => `
@@ -128,8 +146,14 @@ async function loadJadwal() {
   if (!currentRole) return;
   $('listJadwal').innerHTML = '<p class="muted">Memuat jadwal...</p>';
   let query = supabase.from('jadwal_piket').select('*').order('tanggal').order('nama');
-  const filter = $('filterTgl').value;
-  if (filter) query = query.eq('tanggal', filter);
+  if (isAdmin()) {
+    const filter = $('filterTgl').value;
+    if (filter) query = query.eq('tanggal', filter);
+  } else {
+    // User automatically sees all schedule rows for the current month, without a date picker.
+    const range = monthRange();
+    query = query.gte('tanggal', range.start).lt('tanggal', range.endExclusive);
+  }
   const { data, error } = await query;
   if (error) {
     $('listJadwal').innerHTML = `<p class="muted">Jadwal gagal dimuat: ${escapeHtml(error.message)}</p>`;
@@ -137,12 +161,15 @@ async function loadJadwal() {
   }
   scheduleRows = data || [];
   renderJadwal(scheduleRows);
+  if (!isAdmin()) $('printDate').textContent = `Jadwal bulan ${monthRange().label}`;
 }
-$('filterTgl').addEventListener('change', loadJadwal);
+$('filterTgl').addEventListener('change', () => { if (isAdmin()) loadJadwal(); });
 $('resetFilterBtn').addEventListener('click', () => { $('filterTgl').value = ''; loadJadwal(); });
 $('printBtn').addEventListener('click', () => {
   if (!scheduleRows.length) return showMessage('appMessage', 'Tidak ada jadwal untuk dicetak.', true);
-  $('printDate').textContent = $('filterTgl').value ? `Tanggal ${formatDate($('filterTgl').value)}` : 'Seluruh jadwal';
+  $('printDate').textContent = isAdmin()
+    ? ($('filterTgl').value ? `Tanggal ${formatDate($('filterTgl').value)}` : 'Seluruh jadwal')
+    : `Jadwal bulan ${monthRange().label}`;
   window.print();
 });
 function resetJadwalForm() {
@@ -186,9 +213,9 @@ $('saveJadwalBtn').addEventListener('click', async () => {
   } catch (error) { showMessage('appMessage', `Gagal menyimpan jadwal: ${error.message}`, true); }
 });
 $('listJadwal').addEventListener('click', async (event) => {
+  if (!isAdmin()) return;
   const editId = event.target.dataset.editSchedule;
   const deleteId = event.target.dataset.deleteSchedule;
-  if (!isAdmin()) return;
   if (editId) {
     const row = scheduleRows.find((item) => String(item.id) === editId);
     if (!row) return;

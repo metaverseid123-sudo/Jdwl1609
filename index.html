@@ -32,15 +32,29 @@ button.btn { width: 100%; padding: 12px; margin-top: 10px; background: #2e7d32; 
 button.btn:active { opacity: .85; }
 button.btn.hapus { background: #d32f2f; padding: 6px 12px; width: auto; font-size: 12px; margin-top: 8px; }
 button.btn.kecil { padding: 6px 12px; width: auto; font-size: 12px; margin-top: 8px; margin-right: 6px; }
+button.btn.cetak { background: #1a4d2e; width: auto; margin: 0; padding: 10px 16px; }
 label { font-size: 12px; color: #444; margin-top: 8px; display: block; font-weight: 600; }
 .loading, .empty { text-align: center; padding: 30px; color: #999; font-size: 13px; }
 .section-title { font-size: 14px; font-weight: 700; color: #1a4d2e; margin: 16px 0 8px; }
-.filter-bar { background: #fff; border-radius: 10px; padding: 10px; margin-bottom: 10px; display: flex; gap: 8px; }
+.filter-bar { background: #fff; border-radius: 10px; padding: 10px; margin-bottom: 10px; display: flex; gap: 8px; align-items: center; }
 .filter-bar input { margin: 0; }
 #installBtn { display: none; position: fixed; bottom: 16px; right: 16px; background: #ff9800; color: #fff; padding: 12px 20px; border-radius: 30px; border: none; font-weight: 700; font-size: 13px; box-shadow: 0 3px 12px rgba(0,0,0,.25); z-index: 20; }
 #installBtn.show { display: block; }
 .offline-banner { display: none; background: #ff9800; color: #fff; padding: 8px; text-align: center; font-size: 12px; font-weight: 600; }
 .offline-banner.show { display: block; }
+
+@media print {
+  @page { size: A4 portrait; margin: 12mm; }
+  body { background: #fff; padding: 0; color: #000; }
+  header, .tabs, .filter-bar, #installBtn, .offline-banner, button { display: none !important; }
+  .view { display: none !important; padding: 0; }
+  #view-jadwal.active { display: block !important; }
+  #listJadwal { display: block; }
+  .card { break-inside: avoid; page-break-inside: avoid; box-shadow: none; border: 1px solid #bbb; border-left: 4px solid #1a4d2e; margin-bottom: 8px; }
+  .card h3 { color: #000; }
+  .card p { color: #000; }
+  .badge { border: 1px solid #777; }
+}
 </style>
 </head>
 <body>
@@ -59,6 +73,7 @@ label { font-size: 12px; color: #444; margin-top: 8px; display: block; font-weig
   <div class="filter-bar">
     <input type="date" id="filterTgl" onchange="loadJadwal()">
     <button class="btn" style="width:auto;margin:0;padding:8px 16px" onclick="document.getElementById('filterTgl').value='';loadJadwal()">Reset</button>
+    <button class="btn cetak" onclick="cetakA4()">🖨️ Cetak PDF A4</button>
   </div>
   <div id="listJadwal" class="loading">Memuat jadwal...</div>
 </div>
@@ -102,10 +117,8 @@ const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyyQuIGx_TVP3K8fCDl
 function api(action, extra) {
   const payload = Object.assign({ action }, extra || {});
   return fetch(WEB_APP_URL, {
-    method: 'POST',
-    body: JSON.stringify(payload),
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    redirect: 'follow'
+    method: 'POST', body: JSON.stringify(payload),
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow'
   }).then(r => r.json());
 }
 
@@ -150,6 +163,14 @@ function formatTgl(t) {
   return d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 }
 
+function cetakA4() {
+  if (!document.querySelector('#listJadwal .card')) {
+    alert('Tidak ada jadwal untuk dicetak');
+    return;
+  }
+  window.print();
+}
+
 function loadJadwal() {
   const tgl = document.getElementById('filterTgl') ? document.getElementById('filterTgl').value : '';
   api('getJadwal').then(res => {
@@ -174,7 +195,7 @@ function loadJadwal() {
       </div>
     `).join('');
   }).catch(err => {
-    document.getElementById('listJadwal').innerHTML = '<div class="empty">Error: ' + err.message + '</div>'; 
+    document.getElementById('listJadwal').innerHTML = '<div class="empty">Error: ' + err.message + '</div>';
   });
 }
 

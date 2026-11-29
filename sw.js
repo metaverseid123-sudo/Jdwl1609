@@ -1,4 +1,4 @@
-const CACHE_NAME = 'piket1609-v3';
+const CACHE_NAME = 'piket1609-v4';
 const APP_SHELL = [
   './',
   './index.html',
@@ -8,7 +8,12 @@ const APP_SHELL = [
   './manifest.json',
   './web-app-manifest-192x192.png',
   './web-app-manifest-512x512.png',
-  './favicon-32x32.png'
+  './apple-touch-icon.png',
+  './favicon-16x16.png',
+  './favicon-32x32.png',
+  './favicon-96x96.png',
+  './favicon.ico',
+  './favicon.svg'
 ];
 
 self.addEventListener('install', (event) => {

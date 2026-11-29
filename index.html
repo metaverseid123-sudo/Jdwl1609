@@ -6,10 +6,14 @@
   <title>Jadwal Piket Kodim 1609/Buleleng</title>
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#1a4d2e">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Piket 1609">
+  <link rel="apple-touch-icon" href="web-app-manifest-192x192.png">
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; font-family: system-ui, -apple-system, Roboto, sans-serif; background: #f4f6f8; color: #222; }
-    header { background: linear-gradient(135deg,#1a4d2e,#2e7d32); color: white; padding: 16px; }
+    header { background: linear-gradient(135deg,#1a4d2e,#2e7d32); color: white; padding: 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
     header h1 { margin: 0; font-size: 17px; }
     header small { display: block; opacity: .85; margin-top: 4px; }
     main { max-width: 900px; margin: auto; padding: 14px; }
@@ -43,10 +47,34 @@
     .person-actions { display: flex; gap: 5px; flex-shrink: 0; }
     .person-actions button { padding: 6px 9px; font-size: 12px; }
     #printHeading { display: none; }
+    #installBtn { display: none; }
+    #installBtn.show { display: inline-block; }
+    #splashScreen, #roleScreen { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 24px; background: linear-gradient(145deg,#123b25,#2e7d32); color: white; text-align: center; }
+    #splashScreen[hidden], #roleScreen[hidden] { display: none !important; }
+    .splash-content { animation: fadeIn .35s ease-out; }
+    .splash-mark { font-size: 56px; margin-bottom: 14px; }
+    .splash-content h1 { margin: 0 0 8px; font-size: 24px; }
+    .splash-content p { margin: 0; opacity: .85; }
+    .splash-loader { width: 46px; height: 4px; margin: 26px auto 0; background: #ffffff55; overflow: hidden; border-radius: 5px; }
+    .splash-loader::after { content: ''; display: block; height: 100%; width: 40%; background: white; animation: loading 1s ease-in-out infinite alternate; }
+    .role-panel { width: min(100%, 430px); padding: 26px; border-radius: 18px; background: white; color: #222; box-shadow: 0 12px 40px #0004; }
+    .role-panel h2 { margin: 0 0 8px; color: #1a4d2e; }
+    .role-panel p { margin: 0 0 18px; color: #666; }
+    .role-options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .role-options button { min-height: 86px; font-size: 17px; }
+    .role-options button span { display: block; font-size: 27px; margin-bottom: 5px; }
+    .role-note { display: block; margin-top: 16px; color: #777; font-size: 11px; line-height: 1.45; }
+    body[data-role="user"] [data-tab="tambah"],
+    body[data-role="user"] #view-tambah,
+    body[data-role="user"] .person-editor,
+    body[data-role="user"] .person-actions,
+    body[data-role="user"] #importBtn { display: none !important; }
+    @keyframes loading { from { transform: translateX(0); } to { transform: translateX(150%); } }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
     @page { size: A4 portrait; margin: 12mm; }
     @media print {
       body { background: white; color: black; }
-      header, .tabs, #view-tambah, #view-personel, .toolbar, .person-actions, #installBtn { display: none !important; }
+      header, .tabs, #view-tambah, #view-personel, .toolbar, .person-actions, #installBtn, #roleScreen, #splashScreen, #changeRoleBtn { display: none !important; }
       main { max-width: none; padding: 0; margin: 0; }
       #appContent, #view-jadwal { display: block !important; }
       #printHeading { display: block; margin: 0 0 14px; text-align: center; }
@@ -58,12 +86,34 @@
   </style>
 </head>
 <body>
+  <section id="splashScreen" aria-label="Pembuka aplikasi">
+    <div class="splash-content">
+      <div class="splash-mark" aria-hidden="true">📋</div>
+      <h1>Jadwal Piket</h1>
+      <p>Kodim 1609/Buleleng</p>
+      <div class="splash-loader" aria-hidden="true"></div>
+    </div>
+  </section>
+  <section id="roleScreen" hidden aria-labelledby="roleTitle">
+    <div class="role-panel">
+      <h2 id="roleTitle">Pilih penggunaan aplikasi</h2>
+      <p>Pilih peran untuk melanjutkan.</p>
+      <div class="role-options">
+        <button type="button" data-role-choice="admin"><span aria-hidden="true">🛠️</span>Admin</button>
+        <button type="button" class="secondary" data-role-choice="user"><span aria-hidden="true">👤</span>User</button>
+      </div>
+      <small class="role-note">Pilihan peran ini hanya mengatur tampilan. Tanpa login, pilihan Admin tidak dapat membatasi siapa yang mengubah data.</small>
+    </div>
+  </section>
   <header>
-    <h1>📋 Jadwal Piket Kodim 1609/Buleleng</h1>
-    <small>Jadwal beberapa personel per tanggal</small>
+    <div><h1>📋 Jadwal Piket Kodim 1609/Buleleng</h1><small>Jadwal beberapa personel per tanggal</small></div>
+    <div class="row">
+      <button type="button" id="installBtn" class="secondary">⬇️ Install</button>
+      <button type="button" id="changeRoleBtn" class="secondary">Ganti peran</button>
+    </div>
   </header>
   <main>
-    <section id="appContent">
+    <section id="appContent" hidden>
       <nav class="tabs" aria-label="Navigasi">
         <button type="button" class="active" data-tab="jadwal">📅 Jadwal</button>
         <button type="button" data-tab="tambah">➕ Tambah jadwal</button>
@@ -87,13 +137,11 @@
       <section id="view-tambah" class="view" hidden>
         <div class="card">
           <h2 id="jadwalFormTitle">Tambah jadwal</h2>
-          <label for="tgl">Tanggal</label>
-          <input type="date" id="tgl" required>
+          <label for="tgl">Tanggal</label><input type="date" id="tgl" required>
           <label for="personelJadwal">Personel (pilih satu atau lebih)</label>
           <select id="personelJadwal" multiple required aria-describedby="personelHint"></select>
           <p id="personelHint" class="hint">Gunakan Ctrl (Windows) atau ⌘ (Mac) untuk memilih beberapa nama.</p>
-          <label for="ket">Keterangan (opsional)</label>
-          <input type="text" id="ket" maxlength="500" placeholder="Contoh: Piket gabungan">
+          <label for="ket">Keterangan (opsional)</label><input type="text" id="ket" maxlength="500" placeholder="Contoh: Piket gabungan">
           <input type="hidden" id="editId">
           <div class="row" style="margin-top:10px">
             <button type="button" id="saveJadwalBtn">Simpan jadwal</button>
@@ -103,15 +151,12 @@
       </section>
 
       <section id="view-personel" class="view" hidden>
-        <div class="card">
+        <div class="card person-editor">
           <h2>Tambah / Ubah Personel</h2>
           <label for="pNama">Nama</label><input id="pNama" type="text" maxlength="150" required>
           <label for="pPangkat">Pangkat</label><input id="pPangkat" type="text" maxlength="80">
           <label for="pKoramil">Koramil</label>
-          <select id="pKoramil">
-            <option>Buleleng</option><option>Kubutambahan</option><option>Seririt</option><option>Tejakula</option>
-            <option>Sukasada</option><option>Banjar</option><option>Busung Biu</option><option>Gerokgak</option><option>Sawan</option>
-          </select>
+          <select id="pKoramil"><option>Buleleng</option><option>Kubutambahan</option><option>Seririt</option><option>Tejakula</option><option>Sukasada</option><option>Banjar</option><option>Busung Biu</option><option>Gerokgak</option><option>Sawan</option></select>
           <label for="pRole">Role personel</label><select id="pRole"><option value="user">User</option><option value="admin">Admin</option></select>
           <label for="pEmail">Email (opsional)</label><input id="pEmail" type="email">
           <input type="hidden" id="pEditId">
@@ -122,6 +167,7 @@
       <div id="appMessage" class="notice" hidden></div>
     </section>
   </main>
+  <script type="module" src="pwa-role.js"></script>
   <script type="module" src="app.js"></script>
 </body>
 </html>

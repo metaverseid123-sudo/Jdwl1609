@@ -46,7 +46,7 @@
     @page { size: A4 portrait; margin: 12mm; }
     @media print {
       body { background: white; color: black; }
-      header, #authPanel, .tabs, #view-tambah, #view-personel, .toolbar, .person-actions, #installBtn { display: none !important; }
+      header, .tabs, #view-tambah, #view-personel, .toolbar, .person-actions, #installBtn { display: none !important; }
       main { max-width: none; padding: 0; margin: 0; }
       #appContent, #view-jadwal { display: block !important; }
       #printHeading { display: block; margin: 0 0 14px; text-align: center; }
@@ -63,27 +63,7 @@
     <small>Jadwal beberapa personel per tanggal</small>
   </header>
   <main>
-    <section class="card" id="authPanel">
-      <h2>Masuk ke aplikasi</h2>
-      <form id="authForm">
-        <label for="authEmail">Email</label>
-        <input id="authEmail" type="email" autocomplete="email" required>
-        <label for="authPassword">Kata sandi</label>
-        <input id="authPassword" type="password" autocomplete="current-password" minlength="6" required>
-        <div class="row" style="margin-top:10px">
-          <button type="submit" id="loginBtn">Masuk</button>
-          <button type="button" class="secondary" id="signupBtn">Daftar akun</button>
-        </div>
-      </form>
-      <div id="signedInPanel" hidden>
-        <p id="authStatus" class="muted"></p>
-        <button type="button" class="secondary" id="signoutBtn">Keluar</button>
-      </div>
-      <div id="authMessage" class="notice" hidden></div>
-      <p class="hint">Akun baru perlu diaktifkan oleh admin sebelum dapat melihat data jadwal.</p>
-    </section>
-
-    <section id="appContent" hidden>
+    <section id="appContent">
       <nav class="tabs" aria-label="Navigasi">
         <button type="button" class="active" data-tab="jadwal">📅 Jadwal</button>
         <button type="button" data-tab="tambah">➕ Tambah jadwal</button>
@@ -98,7 +78,7 @@
             <button type="button" class="secondary" id="resetFilterBtn">Reset</button>
             <button type="button" id="printBtn">🖨️ Cetak PDF A4</button>
             <span class="spacer"></span>
-            <button type="button" class="secondary" id="importBtn" hidden>Impor jadwal lama</button>
+            <button type="button" class="secondary" id="importBtn">Impor jadwal lama</button>
           </div>
         </div>
         <div id="listJadwal" class="card"><p class="muted">Memuat jadwal...</p></div>

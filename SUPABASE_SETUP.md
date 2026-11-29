@@ -1,35 +1,19 @@
-# Supabase setup for the static HTML app
+# Supabase setup for the no-login static HTML app
 
-The app is hosted as static HTML on GitHub Pages. It uses the Supabase browser client (CDN ES module), not Next.js, npm packages, `.env.local`, or server middleware. The publishable key in `supabase-config.js` is designed for browser use; never put a `service_role` or secret key there.
+The app is static HTML hosted on GitHub Pages and accesses Supabase directly through its browser client. No Next.js, npm install, `.env.local`, or login is used. The publishable key in `supabase-config.js` is intended for browser use; never put a `service_role` or secret key there.
 
-## Configure the database
+## Configure Supabase
 
 1. In Supabase, open **SQL Editor**, paste and run `supabase-schema.sql`.
-2. In **Authentication → URL Configuration**, add the deployed GitHub Pages URL to the allowed redirect/site URLs, for example `https://metaverseid123-sudo.github.io/Jdwl1609/`.
-3. Ensure email/password sign-up is enabled. Users may register from the app; if email confirmation is on, they must confirm their email first.
-4. Register the administrator account through the app and confirm its email if requested. Then run the following in SQL Editor, replacing the address with that account's email:
+2. In **Project Settings → API**, ensure the URL and publishable key in `supabase-config.js` match this project.
+3. In **Authentication → URL Configuration**, add `https://metaverseid123-sudo.github.io/Jdwl1609/` to the allowed site URLs if needed by your project settings. The app itself does not ask users to sign in.
+4. After the SQL script has run, GitHub Pages can load and save schedule rows. The app's personel directory still uses the configured Apps Script endpoint.
+5. Use **Impor jadwal lama** in the app to copy existing Apps Script jadwal rows to Supabase. It is safe to repeat: existing date/personel pairs are skipped.
 
-```sql
-update public.profiles p
-set role = 'admin', active = true
-from auth.users u
-where p.id = u.id and lower(u.email) = lower('admin@example.com');
-```
+## Important access warning
 
-5. Admins can activate a registered user with:
+To meet the no-login requirement, `supabase-schema.sql` grants the `anon` role read, insert, update, and delete access to `jadwal_piket`. Anyone who can reach the app can also alter or erase schedule data. This public access is unsuitable for private or sensitive information. For controlled editing, add a separate authorization mechanism or restore authenticated/admin-only policies.
 
-```sql
-update public.profiles p
-set active = true
-from auth.users u
-where p.id = u.id and lower(u.email) = lower('user@example.com');
-```
+## Multi-personel dates
 
-## What the app stores
-
-- Personel records and their existing add/edit/delete operations remain on the configured Apps Script endpoint.
-- Jadwal records are stored in Supabase table `jadwal_piket`. Each selected person becomes a row, so one date can contain several people. A unique constraint prevents the same person being added twice on the same date.
-- Logged-in active users can view jadwal. Only active admins can add/edit/delete jadwal and manage personel. Row Level Security is enabled in the SQL script.
-- The **Impor jadwal lama** button is shown to admins and imports old jadwal from Apps Script without overwriting rows already in Supabase.
-
-After committing to `main`, GitHub Pages redeploys the static files. If browser caching keeps an older app, hard-refresh or clear the site's cache.
+Each selected person is stored as a separate row in `jadwal_piket`; therefore one date can have multiple people. The unique constraint prevents the same person from being scheduled twice on the same date.

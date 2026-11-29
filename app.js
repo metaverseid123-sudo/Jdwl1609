@@ -1,12 +1,10 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './supabase-config.js';
 
+// No sign-in is used. Supabase RLS grants anonymous access as configured in supabase-schema.sql.
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyyQuIGx_TVP3K8fCDlGTvj_pUA_Pw0dtit3nqne-e9rMVqiYkAjuxBrA9LKY08DlIySA/exec';
 const $ = (id) => document.getElementById(id);
-let currentUser = null;
-let isAdmin = false;
-let isActive = false;
 let personnel = [];
 let scheduleRows = [];
 
@@ -30,83 +28,13 @@ function formatDate(value) {
 }
 function api(action, extra = {}) {
   return fetch(WEB_APP_URL, {
-    method: 'POST',
-    body: JSON.stringify({ action, ...extra }),
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    redirect: 'follow'
+    method: 'POST', body: JSON.stringify({ action, ...extra }),
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow'
   }).then(async (response) => {
     if (!response.ok) throw new Error(`Apps Script mengembalikan HTTP ${response.status}`);
     return response.json();
   });
 }
-
-function setAuthUi() {
-  const signedIn = Boolean(currentUser);
-  $('authForm').hidden = signedIn;
-  $('signedInPanel').hidden = !signedIn;
-  $('appContent').hidden = !(signedIn && isActive);
-  if (signedIn) {
-    $('authStatus').textContent = isActive
-      ? `Masuk sebagai ${currentUser.email}${isAdmin ? ' • Admin' : ''}`
-      : `Akun ${currentUser.email} menunggu aktivasi admin.`;
-  }
-  $('importBtn').hidden = !isAdmin;
-}
-async function loadProfileAndStart(user) {
-  currentUser = user;
-  isAdmin = false;
-  isActive = false;
-  if (!user) {
-    setAuthUi();
-    showMessage('authMessage', '');
-    return;
-  }
-  setAuthUi();
-  const { data: profile, error } = await supabase.from('profiles').select('role, active').eq('id', user.id).maybeSingle();
-  if (error) {
-    showMessage('authMessage', `Gagal membaca profil: ${error.message}`, true);
-    return;
-  }
-  isAdmin = profile?.role === 'admin';
-  isActive = Boolean(profile?.active || isAdmin);
-  setAuthUi();
-  if (!isActive) {
-    showMessage('authMessage', 'Akun berhasil masuk, tetapi perlu diaktifkan admin. Hubungi pengelola aplikasi.');
-    return;
-  }
-  showMessage('authMessage', '');
-  $('importBtn').hidden = !isAdmin;
-  await Promise.all([loadJadwal(), loadPersonel()]);
-}
-
-$('authForm').addEventListener('submit', async (event) => {
-  event.preventDefault();
-  showMessage('authMessage', 'Sedang masuk...');
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email: $('authEmail').value.trim(), password: $('authPassword').value
-  });
-  if (error) return showMessage('authMessage', error.message, true);
-  await loadProfileAndStart(data.user);
-});
-$('signupBtn').addEventListener('click', async () => {
-  const email = $('authEmail').value.trim();
-  const password = $('authPassword').value;
-  if (!email || password.length < 6) return showMessage('authMessage', 'Masukkan email dan kata sandi minimal 6 karakter.', true);
-  showMessage('authMessage', 'Membuat akun...');
-  const { data, error } = await supabase.auth.signUp({ email, password });
-  if (error) return showMessage('authMessage', error.message, true);
-  if (data.session) await loadProfileAndStart(data.user);
-  else showMessage('authMessage', 'Akun dibuat. Periksa email untuk konfirmasi, lalu tunggu aktivasi admin.');
-});
-$('signoutBtn').addEventListener('click', async () => {
-  const { error } = await supabase.auth.signOut();
-  if (error) showMessage('authMessage', error.message, true);
-  else { currentUser = null; isAdmin = false; isActive = false; setAuthUi(); }
-});
-supabase.auth.onAuthStateChange((_event, session) => {
-  // Defer Supabase calls outside the auth callback to avoid locking its session mutex.
-  setTimeout(() => loadProfileAndStart(session?.user ?? null), 0);
-});
 
 function switchTab(name) {
   document.querySelectorAll('.tabs button').forEach((button) => button.classList.toggle('active', button.dataset.tab === name));
@@ -121,8 +49,7 @@ async function loadPersonel() {
     const result = await api('getPersonel');
     if (!result.ok) throw new Error(result.error || 'Gagal memuat personel.');
     personnel = result.data || [];
-    const select = $('personelJadwal');
-    select.innerHTML = personnel.map((person) => {
+    $('personelJadwal').innerHTML = personnel.map((person) => {
       const id = String(person.ID ?? '');
       return id ? `<option value="${escapeHtml(id)}">${escapeHtml(person.Nama || 'Tanpa nama')} — ${escapeHtml(person.Koramil || '-')}</option>` : '';
     }).join('');
@@ -140,7 +67,7 @@ function renderPersonel() {
   container.innerHTML = personnel.map((person) => `
     <div class="person-row">
       <div><strong>${escapeHtml(person.Nama || '-')}</strong><small>${escapeHtml(person.Pangkat || '-')} · Koramil ${escapeHtml(person.Koramil || '-')} · ${escapeHtml(person.Email || '-')}</small></div>
-      ${isAdmin ? `<div class="person-actions"><button type="button" data-edit-person="${escapeHtml(person.ID)}">Edit</button><button type="button" class="danger" data-delete-person="${escapeHtml(person.ID)}">Hapus</button></div>` : ''}
+      <div class="person-actions"><button type="button" data-edit-person="${escapeHtml(person.ID)}">Edit</button><button type="button" class="danger" data-delete-person="${escapeHtml(person.ID)}">Hapus</button></div>
     </div>`).join('');
 }
 $('listPersonel').addEventListener('click', async (event) => {
@@ -157,7 +84,7 @@ $('listPersonel').addEventListener('click', async (event) => {
     $('pEmail').value = person.Email || '';
     return;
   }
-  if (deleteId && isAdmin && confirm('Hapus personel ini? Jadwal lama yang terkait tetap tersimpan.')) {
+  if (deleteId && confirm('Hapus personel ini? Jadwal lama yang terkait tetap tersimpan.')) {
     try {
       const result = await api('hapusPersonel', { id: deleteId });
       if (!result.ok) throw new Error(result.error || 'Gagal menghapus personel.');
@@ -167,7 +94,6 @@ $('listPersonel').addEventListener('click', async (event) => {
   }
 });
 $('savePersonelBtn').addEventListener('click', async () => {
-  if (!isAdmin) return showMessage('appMessage', 'Hanya admin yang dapat mengubah data personel.', true);
   const data = {
     ID: $('pEditId').value || '', Nama: $('pNama').value.trim(),
     Pangkat: $('pPangkat').value.trim(), Koramil: $('pKoramil').value,
@@ -201,12 +127,11 @@ function renderJadwal(rows) {
       ${people.map((row) => `
         <div class="person-row">
           <div><strong>${escapeHtml(row.nama || '-')}</strong><small>Koramil ${escapeHtml(row.koramil || '-')} ${row.keterangan ? `· ${escapeHtml(row.keterangan)}` : ''}</small></div>
-          ${isAdmin ? `<div class="person-actions"><button type="button" data-edit-schedule="${escapeHtml(row.id)}">Edit</button><button type="button" class="danger" data-delete-schedule="${escapeHtml(row.id)}">Hapus</button></div>` : ''}
+          <div class="person-actions"><button type="button" data-edit-schedule="${escapeHtml(row.id)}">Edit</button><button type="button" class="danger" data-delete-schedule="${escapeHtml(row.id)}">Hapus</button></div>
         </div>`).join('')}
     </section>`).join('');
 }
 async function loadJadwal() {
-  if (!isActive) return;
   $('listJadwal').innerHTML = '<p class="muted">Memuat jadwal...</p>';
   let query = supabase.from('jadwal_piket').select('*').order('tanggal').order('nama');
   const filter = $('filterTgl').value;
@@ -237,7 +162,6 @@ function resetJadwalForm() {
 }
 $('cancelEditBtn').addEventListener('click', resetJadwalForm);
 $('saveJadwalBtn').addEventListener('click', async () => {
-  if (!isAdmin) return showMessage('appMessage', 'Hanya admin yang dapat menambah atau mengubah jadwal.', true);
   const tanggal = $('tgl').value;
   const ids = Array.from($('personelJadwal').selectedOptions).map((option) => option.value);
   if (!tanggal || !ids.length) return showMessage('appMessage', 'Isi tanggal dan pilih minimal satu personel.', true);
@@ -250,8 +174,7 @@ $('saveJadwalBtn').addEventListener('click', async () => {
       id_personel: id,
       nama: person?.Nama || 'Tanpa nama',
       koramil: person?.Koramil || '',
-      keterangan: $('ket').value.trim(),
-      created_by: currentUser.id
+      keterangan: $('ket').value.trim()
     };
   });
   try {
@@ -292,7 +215,7 @@ $('listJadwal').addEventListener('click', async (event) => {
     $('personelHint').textContent = 'Edit satu baris jadwal pada satu waktu.';
     switchTab('tambah');
   }
-  if (deleteId && isAdmin && confirm('Hapus jadwal personel ini?')) {
+  if (deleteId && confirm('Hapus jadwal personel ini?')) {
     const { error } = await supabase.from('jadwal_piket').delete().eq('id', deleteId);
     if (error) showMessage('appMessage', `Gagal menghapus jadwal: ${error.message}`, true);
     else { showMessage('appMessage', 'Jadwal dihapus.'); await loadJadwal(); }
@@ -300,7 +223,7 @@ $('listJadwal').addEventListener('click', async (event) => {
 });
 
 $('importBtn').addEventListener('click', async () => {
-  if (!isAdmin || !confirm('Impor jadwal lama dari Apps Script ke Supabase? Data yang sudah ada tidak akan ditimpa.')) return;
+  if (!confirm('Impor jadwal lama dari Apps Script ke Supabase? Jadwal yang sudah ada tidak ditimpa.')) return;
   showMessage('appMessage', 'Mengambil jadwal lama...');
   try {
     const result = await api('getJadwal');
@@ -310,27 +233,14 @@ $('importBtn').addEventListener('click', async () => {
       id_personel: String(row.ID_Personel || ''),
       nama: String(row.Nama || ''),
       koramil: String(row.Koramil || ''),
-      keterangan: String(row.Keterangan || ''),
-      created_by: currentUser.id
+      keterangan: String(row.Keterangan || '')
     })).filter((row) => /^\d{4}-\d{2}-\d{2}$/.test(row.tanggal) && row.id_personel);
     if (!records.length) throw new Error('Tidak ada baris lama yang valid untuk diimpor.');
     const { error } = await supabase.from('jadwal_piket').upsert(records, { onConflict: 'tanggal,id_personel', ignoreDuplicates: true });
     if (error) throw error;
-    showMessage('appMessage', `${records.length} baris diproses. Jadwal yang sudah ada dilewati.`);
+    showMessage('appMessage', `${records.length} jadwal diproses. Baris yang sudah ada dilewati.`);
     await loadJadwal();
   } catch (error) { showMessage('appMessage', `Impor gagal: ${error.message}`, true); }
 });
 
-$('savePersonelBtn').hidden = !isAdmin;
-$('pNama').disabled = !isAdmin;
-$('pPangkat').disabled = !isAdmin;
-$('pKoramil').disabled = !isAdmin;
-$('pRole').disabled = !isAdmin;
-$('pEmail').disabled = !isAdmin;
-$('saveJadwalBtn').disabled = !isAdmin;
-$('personelJadwal').disabled = !isAdmin;
-$('tgl').disabled = !isAdmin;
-$('ket').disabled = !isAdmin;
-
-const { data: sessionData } = await supabase.auth.getSession();
-await loadProfileAndStart(sessionData.session?.user ?? null);
+await Promise.all([loadJadwal(), loadPersonel()]);

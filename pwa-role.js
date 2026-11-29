@@ -9,6 +9,20 @@ const pinInput = document.getElementById('adminPin');
 const pinError = document.getElementById('pinError');
 let deferredInstallPrompt = null;
 
+// A User sees only the schedule and its print/filter controls. Admin controls are
+// revealed after the PIN check; this is a UI distinction, not server authorization.
+const roleStyles = document.createElement('style');
+roleStyles.textContent = `
+  body[data-role="user"] [data-tab="tambah"],
+  body[data-role="user"] [data-tab="personel"],
+  body[data-role="user"] #view-tambah,
+  body[data-role="user"] #view-personel,
+  body[data-role="user"] #importBtn,
+  body[data-role="user"] .table-actions,
+  body[data-role="user"] .person-editor { display: none !important; }
+`;
+document.head.append(roleStyles);
+
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js', { scope: './' })
@@ -28,6 +42,9 @@ function openDashboard(role) {
   pinForm.hidden = true;
   pinInput.value = '';
   pinError.hidden = true;
+
+  // Always start on Jadwal, including when switching from an Admin screen.
+  document.querySelector('[data-tab="jadwal"]')?.click();
   window.dispatchEvent(new CustomEvent('app-role-selected', { detail: { role } }));
 }
 

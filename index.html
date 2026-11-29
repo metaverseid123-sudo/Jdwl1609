@@ -4,139 +4,76 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Jadwal Piket Kodim 1609/Buleleng</title>
-
-<!-- PWA META -->
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1a4d2e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Piket 1609">
-<link rel="apple-touch-icon" href="icon-192.png">
-<link rel="icon" type="image/png" href="icon-192.png">
-
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="favicon-32x32.png">
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-  body { font-family: -apple-system, Roboto, sans-serif; background: #f4f6f8; color: #222; padding-bottom: 20px; }
-  header { background: linear-gradient(135deg, #1a4d2e, #2e7d32); color: #fff; padding: 16px; position: sticky; top: 0; z-index: 10; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
-  header h1 { font-size: 15px; font-weight: 700; letter-spacing: .3px; }
-  header small { opacity: .85; font-size: 11px; display: block; margin-top: 2px; }
-  .tabs { display: flex; background: #fff; position: sticky; top: 62px; z-index: 9; box-shadow: 0 2px 6px rgba(0,0,0,.06); overflow-x: auto; }
-  .tabs button { flex: 1 0 auto; min-width: 80px; padding: 12px 10px; border: none; background: transparent; font-size: 12px; color: #666; cursor: pointer; border-bottom: 3px solid transparent; font-weight: 500; white-space: nowrap; }
-  .tabs button.active { color: #1a4d2e; font-weight: 700; border-bottom-color: #1a4d2e; }
-  .view { display: none; padding: 14px; }
-  .view.active { display: block; }
-  .card { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.07); border-left: 4px solid #2e7d32; }
-  .card h3 { font-size: 15px; color: #1a4d2e; margin-bottom: 6px; }
-  .card p { font-size: 13px; color: #555; margin: 3px 0; line-height: 1.5; }
-  .badge { display: inline-block; font-size: 10px; padding: 3px 9px; border-radius: 10px; background: #e3ede6; color: #1a4d2e; margin-top: 6px; font-weight: 600; }
-  .badge.menunggu { background: #fff3cd; color: #856404; }
-  .badge.disetujui { background: #d4edda; color: #155724; }
-  .badge.ditolak { background: #f8d7da; color: #721c24; }
-  input, select, textarea { width: 100%; padding: 11px 12px; margin: 6px 0; border: 1.5px solid #d0d5db; border-radius: 9px; font-size: 14px; font-family: inherit; background: #fff; }
-  input:focus, select:focus, textarea:focus { outline: none; border-color: #2e7d32; }
-  button.btn { width: 100%; padding: 12px; margin-top: 10px; background: #2e7d32; color: #fff; border: none; border-radius: 9px; font-size: 14px; font-weight: 700; cursor: pointer; }
-  button.btn:active { opacity: .85; }
-  button.btn.hapus { background: #d32f2f; padding: 6px 12px; width: auto; font-size: 12px; margin-top: 8px; }
-  button.btn.kecil { padding: 6px 12px; width: auto; font-size: 12px; margin-top: 8px; margin-right: 6px; }
-  label { font-size: 12px; color: #444; margin-top: 8px; display: block; font-weight: 600; }
-  .loading, .empty { text-align: center; padding: 30px; color: #999; font-size: 13px; }
-  .section-title { font-size: 14px; font-weight: 700; color: #1a4d2e; margin: 16px 0 8px; }
-  .filter-bar { background: #fff; border-radius: 10px; padding: 10px; margin-bottom: 10px; display: flex; gap: 8px; }
-  .filter-bar input { margin: 0; }
-  #installBtn { display: none; position: fixed; bottom: 16px; right: 16px; background: #ff9800; color: #fff; padding: 12px 20px; border-radius: 30px; border: none; font-weight: 700; font-size: 13px; box-shadow: 0 4px 12px rgba(0,0,0,.25); z-index: 100; cursor: pointer; }
-  #installBtn.show { display: block; }
-  .offline-banner { display: none; background: #ff9800; color: #fff; padding: 8px; text-align: center; font-size: 12px; font-weight: 600; }
-  .offline-banner.show { display: block; }
-
-  /* ===== WIDGET WITA ===== */
-  .shift-banner {
-    background: linear-gradient(135deg, #1a4d2e, #2e7d32);
-    color: #fff;
-    border-radius: 12px;
-    padding: 14px;
-    margin-bottom: 10px;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    box-shadow: 0 2px 8px rgba(0,0,0,.15);
-    transition: background .3s;
-  }
-  .shift-banner.urgent {
-    background: linear-gradient(135deg, #b71c1c, #d32f2f);
-    animation: pulse 1.5s infinite;
-  }
-  @keyframes pulse {
-    0%,100% { box-shadow: 0 2px 8px rgba(211,47,47,.4); }
-    50%     { box-shadow: 0 2px 16px rgba(211,47,47,.9); }
-  }
-  .shift-info { text-align: center; }
-  .shift-label { font-size: 10px; opacity: .85; font-weight: 600; margin-bottom: 4px; letter-spacing: .4px; }
-  .shift-clock { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
-  .shift-date { font-size: 10px; opacity: .9; margin-top: 3px; line-height: 1.4; }
-  .shift-countdown { font-size: 11px; opacity: .95; margin-top: 2px; font-weight: 600; }
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body { font-family: -apple-system, Roboto, sans-serif; background: #f4f6f8; color: #222; padding-bottom: 20px; }
+header { background: linear-gradient(135deg, #1a4d2e, #2e7d32); color: #fff; padding: 16px; position: sticky; top: 0; z-index: 10; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+header h1 { font-size: 15px; font-weight: 700; letter-spacing: .3px; }
+header small { opacity: .85; font-size: 11px; display: block; margin-top: 2px; }
+.tabs { display: flex; background: #fff; position: sticky; top: 62px; z-index: 9; box-shadow: 0 2px 6px rgba(0,0,0,.06); overflow-x: auto; }
+.tabs button { flex: 1 0 auto; min-width: 80px; padding: 12px 10px; border: none; background: transparent; font-size: 12px; color: #666; cursor: pointer; border-bottom: 3px solid transparent; }
+.tabs button.active { color: #1a4d2e; font-weight: 700; border-bottom-color: #1a4d2e; }
+.view { display: none; padding: 14px; }
+.view.active { display: block; }
+.card { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.07); border-left: 4px solid #2e7d32; }
+.card h3 { font-size: 15px; color: #1a4d2e; margin-bottom: 6px; }
+.card p { font-size: 13px; color: #555; margin: 3px 0; line-height: 1.5; }
+.badge { display: inline-block; font-size: 10px; padding: 3px 9px; border-radius: 10px; background: #e3ede6; color: #1a4d2e; margin-top: 6px; font-weight: 600; }
+input, select, textarea { width: 100%; padding: 11px 12px; margin: 6px 0; border: 1.5px solid #d0d5db; border-radius: 9px; font-size: 14px; font-family: inherit; background: #fff; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: #2e7d32; }
+button.btn { width: 100%; padding: 12px; margin-top: 10px; background: #2e7d32; color: #fff; border: none; border-radius: 9px; font-size: 14px; font-weight: 700; cursor: pointer; }
+button.btn:active { opacity: .85; }
+button.btn.hapus { background: #d32f2f; padding: 6px 12px; width: auto; font-size: 12px; margin-top: 8px; }
+button.btn.kecil { padding: 6px 12px; width: auto; font-size: 12px; margin-top: 8px; margin-right: 6px; }
+label { font-size: 12px; color: #444; margin-top: 8px; display: block; font-weight: 600; }
+.loading, .empty { text-align: center; padding: 30px; color: #999; font-size: 13px; }
+.section-title { font-size: 14px; font-weight: 700; color: #1a4d2e; margin: 16px 0 8px; }
+.filter-bar { background: #fff; border-radius: 10px; padding: 10px; margin-bottom: 10px; display: flex; gap: 8px; }
+.filter-bar input { margin: 0; }
+#installBtn { display: none; position: fixed; bottom: 16px; right: 16px; background: #ff9800; color: #fff; padding: 12px 20px; border-radius: 30px; border: none; font-weight: 700; font-size: 13px; box-shadow: 0 3px 12px rgba(0,0,0,.25); z-index: 20; }
+#installBtn.show { display: block; }
+.offline-banner { display: none; background: #ff9800; color: #fff; padding: 8px; text-align: center; font-size: 12px; font-weight: 600; }
+.offline-banner.show { display: block; }
 </style>
 </head>
 <body>
-
 <div class="offline-banner" id="offlineBanner">📡 Mode Offline — Data terakhir yang tersimpan</div>
-
 <header>
   <h1>📋 Jadwal Piket Kodim 1609/Buleleng</h1>
   <small id="status">Memuat...</small>
 </header>
-
 <nav class="tabs">
   <button class="active" onclick="switchTab('jadwal', this)">📅 Jadwal</button>
   <button onclick="switchTab('tambah', this)">➕ Jadwal</button>
   <button onclick="switchTab('personel', this)">👥 Personel</button>
-  <button onclick="switchTab('izin', this)">📝 Izin</button>
 </nav>
 
-<!-- ============ VIEW: JADWAL ============ -->
 <div id="view-jadwal" class="view active">
-
-  <!-- ===== WIDGET WITA ===== -->
-  <div class="shift-banner" id="shiftBanner">
-    <div class="shift-info">
-      <div class="shift-label">🕐 WAKTU WITA SEKARANG</div>
-      <div class="shift-clock" id="witaClock">--:--:--</div>
-      <div class="shift-date" id="witaDate">Memuat...</div>
-    </div>
-    <div class="shift-info">
-      <div class="shift-label">🔄 PERGANTIAN BERIKUTNYA</div>
-      <div class="shift-clock" id="pergantianTime">10:00 WITA</div>
-      <div class="shift-date" id="pergantianDate">—</div>
-      <div class="shift-countdown" id="pergantianCountdown">—</div>
-    </div>
-  </div>
-  <!-- ===== /WIDGET WITA ===== -->
-
   <div class="filter-bar">
     <input type="date" id="filterTgl" onchange="loadJadwal()">
-    <button class="btn" style="width:auto;margin:0;padding:8px 16px;" onclick="document.getElementById('filterTgl').value='';loadJadwal()">Reset</button>
+    <button class="btn" style="width:auto;margin:0;padding:8px 16px" onclick="document.getElementById('filterTgl').value='';loadJadwal()">Reset</button>
   </div>
   <div id="listJadwal" class="loading">Memuat jadwal...</div>
 </div>
 
-<!-- ============ VIEW: TAMBAH JADWAL ============ -->
 <div id="view-tambah" class="view">
   <div class="card">
     <h3>➕ Tambah / Ubah Jadwal</h3>
     <label>Tanggal</label><input type="date" id="tgl">
     <label>Personel</label><select id="personelJadwal"><option>Memuat...</option></select>
-    <label>Shift</label>
-    <select id="shift">
-      <option>Pagi (07:00 - 13:00)</option>
-      <option>Siang (13:00 - 19:00)</option>
-      <option>Malam (19:00 - 07:00)</option>
-    </select>
     <label>Keterangan (opsional)</label><input type="text" id="ket" placeholder="Contoh: Piket gabungan">
     <input type="hidden" id="editId">
     <button class="btn" onclick="simpanJadwal()">💾 Simpan Jadwal</button>
   </div>
 </div>
 
-<!-- ============ VIEW: PERSONEL ============ -->
 <div id="view-personel" class="view">
   <div class="card">
     <h3>👥 Tambah / Ubah Personel</h3>
@@ -157,33 +94,13 @@
   <div id="listPersonel" class="loading">Memuat...</div>
 </div>
 
-<!-- ============ VIEW: IZIN ============ -->
-<div id="view-izin" class="view">
-  <div class="card">
-    <h3>📤 Ajukan Izin</h3>
-    <label>Nama</label><select id="izinNama"><option>Memuat...</option></select>
-    <label>Tanggal</label><input type="date" id="izinTgl">
-    <label>Alasan</label><textarea id="izinAlasan" rows="3" placeholder="Tulis alasan izin..."></textarea>
-    <label>Lampiran (opsional)</label><input type="file" id="izinFile" accept="image/*,application/pdf">
-    <button class="btn" onclick="ajukanIzin()">📤 Kirim Pengajuan</button>
-  </div>
-  <div class="section-title">Riwayat Pengajuan</div>
-  <div id="listIzin" class="loading">Memuat...</div>
-</div>
-
 <button id="installBtn" onclick="installApp()">⬇️ Install Aplikasi</button>
 
 <script>
-// ============================================================
-// KONFIGURASI — URL WEB APP ANDA
-// ============================================================
 const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyyQuIGx_TVP3K8fCDlGTvj_pUA_Pw0dtit3nqne-e9rMVqiYkAjuxBrA9LKY08DlIySA/exec';
 
-// ============================================================
-// API WRAPPER
-// ============================================================
 function api(action, extra) {
-  const payload = Object.assign({ action: action }, extra || {});
+  const payload = Object.assign({ action }, extra || {});
   return fetch(WEB_APP_URL, {
     method: 'POST',
     body: JSON.stringify(payload),
@@ -192,11 +109,7 @@ function api(action, extra) {
   }).then(r => r.json());
 }
 
-// ============================================================
-// PWA — SERVICE WORKER & INSTALL
-// ============================================================
 let deferredPrompt = null;
-
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('sw.js', { scope: './' })
@@ -204,37 +117,23 @@ if ('serviceWorker' in navigator) {
       .catch(err => console.warn('⚠️ SW failed:', err));
   });
 }
-
 window.addEventListener('beforeinstallprompt', e => {
-  e.preventDefault();
-  deferredPrompt = e;
+  e.preventDefault(); deferredPrompt = e;
   document.getElementById('installBtn').classList.add('show');
 });
-
 function installApp() {
-  if (!deferredPrompt) {
-    alert('Buka menu browser → "Add to Home Screen" untuk install manual');
-    return;
-  }
+  if (!deferredPrompt) return alert('Buka menu browser → "Add to Home Screen" untuk install manual');
   deferredPrompt.prompt();
-  deferredPrompt.userChoice.then(c => {
-    if (c.outcome === 'accepted') console.log('✅ Installed');
+  deferredPrompt.userChoice.then(() => {
     deferredPrompt = null;
     document.getElementById('installBtn').classList.remove('show');
   });
 }
-
-window.addEventListener('appinstalled', () => {
-  document.getElementById('installBtn').classList.remove('show');
-});
-
+window.addEventListener('appinstalled', () => document.getElementById('installBtn').classList.remove('show'));
 window.addEventListener('online', () => document.getElementById('offlineBanner').classList.remove('show'));
 window.addEventListener('offline', () => document.getElementById('offlineBanner').classList.add('show'));
 if (!navigator.onLine) document.getElementById('offlineBanner').classList.add('show');
 
-// ============================================================
-// UTIL
-// ============================================================
 function switchTab(id, btn) {
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
@@ -242,7 +141,6 @@ function switchTab(id, btn) {
   btn.classList.add('active');
   if (id === 'jadwal') loadJadwal();
   if (id === 'personel') { loadPersonel(); loadPersonelList(); }
-  if (id === 'izin') { loadPersonel(); loadIzin(); }
 }
 
 function formatTgl(t) {
@@ -252,16 +150,6 @@ function formatTgl(t) {
   return d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 }
 
-function badgeClass(status) {
-  const s = String(status).toLowerCase();
-  if (s === 'disetujui') return 'disetujui';
-  if (s === 'ditolak') return 'ditolak';
-  return 'menunggu';
-}
-
-// ============================================================
-// JADWAL
-// ============================================================
 function loadJadwal() {
   const tgl = document.getElementById('filterTgl') ? document.getElementById('filterTgl').value : '';
   api('getJadwal').then(res => {
@@ -277,7 +165,6 @@ function loadJadwal() {
         <h3>${j.Nama || '-'}</h3>
         <p>📅 ${formatTgl(j.Tanggal)}</p>
         <p>🏢 Koramil ${j.Koramil || '-'}</p>
-        <p>⏰ ${j.Shift || '-'}</p>
         ${j.Keterangan ? '<p>📝 ' + j.Keterangan + '</p>' : ''}
         <span class="badge">${j.ID_Personel || ''}</span>
         <div>
@@ -287,14 +174,13 @@ function loadJadwal() {
       </div>
     `).join('');
   }).catch(err => {
-    document.getElementById('listJadwal').innerHTML = '<div class="empty">Error: ' + err.message + '</div>';
+    document.getElementById('listJadwal').innerHTML = '<div class="empty">Error: ' + err.message + '</div>'; 
   });
 }
 
 function editJadwal(j) {
   document.getElementById('editId').value = j.ID || '';
   document.getElementById('tgl').value = (j.Tanggal || '').slice(0, 10);
-  document.getElementById('shift').value = j.Shift || 'Pagi (07:00 - 13:00)';
   document.getElementById('ket').value = j.Keterangan || '';
   const opt = Array.from(document.getElementById('personelJadwal').options)
     .find(o => o.value.startsWith(j.ID_Personel + '|'));
@@ -308,7 +194,6 @@ function simpanJadwal() {
     ID: document.getElementById('editId').value || '',
     Tanggal: document.getElementById('tgl').value,
     ID_Personel: val[0], Nama: val[1], Koramil: val[2],
-    Shift: document.getElementById('shift').value,
     Keterangan: document.getElementById('ket').value
   };
   if (!data.Tanggal) return alert('Isi tanggal!');
@@ -326,21 +211,17 @@ function simpanJadwal() {
 
 function hapusJadwal(id) {
   if (!confirm('Hapus jadwal ini?')) return;
-  api('hapusJadwal', { id }).then(res => { if (res.ok) loadJadwal(); else alert('❌ ' + res.error); });
+  api('hapusJadwal', { id }).then(res => {
+    if (res.ok) loadJadwal(); else alert('❌ ' + res.error);
+  });
 }
 
-// ============================================================
-// PERSONEL
-// ============================================================
 function loadPersonel() {
   api('getPersonel').then(res => {
     if (!res.ok || !res.data.length) return;
     const opts = res.data.map(p => `<option value="${p.ID}|${p.Nama}|${p.Koramil}">${p.Nama} — ${p.Koramil}</option>`).join('');
-    const optsIzin = res.data.map(p => `<option value="${p.Nama}">${p.Nama} — ${p.Koramil}</option>`).join('');
-    const el1 = document.getElementById('personelJadwal');
-    const el2 = document.getElementById('izinNama');
-    if (el1) el1.innerHTML = opts;
-    if (el2) el2.innerHTML = optsIzin;
+    const el = document.getElementById('personelJadwal');
+    if (el) el.innerHTML = opts;
   });
 }
 
@@ -391,8 +272,7 @@ function simpanPersonel() {
       document.getElementById('pNama').value = '';
       document.getElementById('pPangkat').value = '';
       document.getElementById('pEmail').value = '';
-      loadPersonelList();
-      loadPersonel();
+      loadPersonelList(); loadPersonel();
     } else alert('❌ ' + res.error);
   });
 }
@@ -404,157 +284,6 @@ function hapusPersonel(id) {
     else alert('❌ ' + res.error);
   });
 }
-
-// ============================================================
-// IZIN
-// ============================================================
-function ajukanIzin() {
-  const nama = document.getElementById('izinNama').value;
-  const tgl = document.getElementById('izinTgl').value;
-  const alasan = document.getElementById('izinAlasan').value;
-  const fileInput = document.getElementById('izinFile');
-  if (!tgl || !alasan) return alert('Lengkapi tanggal & alasan!');
-
-  const submit = (linkDrive) => {
-    const data = { Nama: nama, Tanggal: tgl, Alasan: alasan, LinkDrive: linkDrive || '' };
-    api('ajukanIzin', { data }).then(res => {
-      if (res.ok) {
-        alert('✅ Pengajuan terkirim');
-        document.getElementById('izinAlasan').value = '';
-        document.getElementById('izinFile').value = '';
-        loadIzin();
-      } else alert('❌ ' + res.error);
-    });
-  };
-
-  if (fileInput && fileInput.files.length) {
-    const f = fileInput.files[0];
-    const reader = new FileReader();
-    reader.onload = function (e) {
-      const b64 = e.target.result.split(',')[1];
-      api('unggahFile', { file: { base64: b64, mimeType: f.type, nama: f.name } })
-        .then(r => {
-          if (r.ok) submit(r.url);
-          else { alert('⚠️ Gagal upload, kirim tanpa lampiran'); submit(''); }
-        });
-    };
-    reader.readAsDataURL(f);
-  } else submit('');
-}
-
-function loadIzin() {
-  api('getIzin').then(res => {
-    const el = document.getElementById('listIzin');
-    if (!res.ok || !res.data.length) { el.innerHTML = '<div class="empty">Belum ada pengajuan</div>'; return; }
-    el.innerHTML = res.data.slice().reverse().map(i => `
-      <div class="card">
-        <h3>${i.Nama || '-'}</h3>
-        <p>📅 ${formatTgl(i.Tanggal)}</p>
-        <p>📝 ${i.Alasan || '-'}</p>
-        ${i.LinkDrive ? '<p>📎 <a href="' + i.LinkDrive + '" target="_blank">Lihat Lampiran</a></p>' : ''}
-        <span class="badge ${badgeClass(i.Status)}">${i.Status || 'Menunggu'}</span>
-        <div>
-          ${i.Status === 'Menunggu' ? `
-            <button class="btn kecil" onclick="ubahStatusIzin('${i.ID}','Disetujui')">✅ Setujui</button>
-            <button class="btn hapus" onclick="ubahStatusIzin('${i.ID}','Ditolak')">❌ Tolak</button>
-          ` : ''}
-          <button class="btn hapus" onclick="hapusIzin('${i.ID}')">🗑️</button>
-        </div>
-      </div>
-    `).join('');
-  });
-}
-
-function ubahStatusIzin(id, status) {
-  api('setujuiIzin', { id, status }).then(res => { if (res.ok) loadIzin(); else alert('❌ ' + res.error); });
-}
-
-function hapusIzin(id) {
-  if (!confirm('Hapus pengajuan ini?')) return;
-  api('hapusIzin', { id }).then(res => { if (res.ok) loadIzin(); else alert('❌ ' + res.error); });
-}
-
-// ============================================================
-// WITA CLOCK & PERGANTIAN 10.00 WITA
-// ============================================================
-function getWITA() {
-  const now = new Date();
-  const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
-  return new Date(utcMs + 8 * 3600000); // UTC+8 = WITA
-}
-
-function pad2(n) { return String(n).padStart(2, '0'); }
-
-function getNext10AMWITA() {
-  const wita = getWITA();
-  const next = new Date(wita);
-  next.setHours(10, 0, 0, 0);
-  if (wita >= next) next.setDate(next.getDate() + 1);
-  return next;
-}
-
-function formatTanggalWITA(d) {
-  return d.toLocaleDateString('id-ID', {
-    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
-  });
-}
-
-let lastWitaDay = null;
-let lastTenAMKey = null;
-
-function updateWitaClock() {
-  const wita = getWITA();
-
-  // Jam live WITA
-  const clockEl = document.getElementById('witaClock');
-  if (clockEl) {
-    clockEl.textContent = `${pad2(wita.getHours())}:${pad2(wita.getMinutes())}:${pad2(wita.getSeconds())} WITA`;
-    document.getElementById('witaDate').textContent = formatTanggalWITA(wita);
-  }
-
-  // Pergantian berikutnya (10:00 WITA)
-  const next = getNext10AMWITA();
-  const diffMs = next - wita;
-  const diffJ = Math.floor(diffMs / 3600000);
-  const diffM = Math.floor((diffMs % 3600000) / 60000);
-  const diffD = Math.floor((diffMs % 60000) / 1000);
-
-  const dateEl = document.getElementById('pergantianDate');
-  const cdEl = document.getElementById('pergantianCountdown');
-  if (dateEl) dateEl.textContent = formatTanggalWITA(next);
-  if (cdEl) cdEl.textContent = `⏳ ${diffJ}j ${pad2(diffM)}m ${pad2(diffD)}d lagi`;
-
-  // Efek urgent kalau < 1 jam
-  const banner = document.getElementById('shiftBanner');
-  if (banner) {
-    if (diffMs <= 3600000) banner.classList.add('urgent');
-    else banner.classList.remove('urgent');
-  }
-
-  // AUTO-REFRESH saat hari berganti (tepat 00:00 WITA)
-  const todayKey = wita.toDateString();
-  if (lastWitaDay !== null && lastWitaDay !== todayKey) {
-    console.log('📅 Pergantian hari terdeteksi → refresh jadwal otomatis');
-    loadJadwal();
-    if (typeof loadIzin === 'function') loadIzin();
-  }
-  lastWitaDay = todayKey;
-
-  // AUTO-REFRESH tepat pukul 10:00 WITA
-  const tenAMKey = todayKey + '-10';
-  const isTenAM = wita.getHours() === 10 && wita.getMinutes() === 0;
-  if (isTenAM && lastTenAMKey !== tenAMKey) {
-    lastTenAMKey = tenAMKey;
-    console.log('🔄 Pergantian pukul 10:00 WITA → refresh jadwal');
-    loadJadwal();
-  }
-}
-
-// ============================================================
-// INIT
-// ============================================================
-updateWitaClock();
-setInterval(updateWitaClock, 1000);
 
 loadJadwal();
 loadPersonel();

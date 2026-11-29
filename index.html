@@ -16,7 +16,7 @@
     header { background: linear-gradient(135deg,#1a4d2e,#2e7d32); color: white; padding: 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
     header h1 { margin: 0; font-size: 17px; }
     header small { display: block; opacity: .85; margin-top: 4px; }
-    main { max-width: 900px; margin: auto; padding: 14px; }
+    main { max-width: 1100px; margin: auto; padding: 14px; }
     .card { background: white; border-radius: 12px; padding: 15px; margin: 0 0 12px; box-shadow: 0 1px 5px #00000012; border-left: 4px solid #2e7d32; }
     .card h2, .card h3 { margin: 0 0 10px; color: #1a4d2e; }
     label { display: block; margin: 10px 0 4px; font-size: 13px; font-weight: 650; }
@@ -37,15 +37,6 @@
     .notice { margin: 10px 0; padding: 10px 12px; border-radius: 8px; background: #fff3cd; color: #6b5100; font-size: 13px; }
     .error { background: #fde7e7; color: #8a1c1c; }
     .muted { color: #666; font-size: 13px; }
-    .date-group { border-top: 2px solid #e1e8e2; padding-top: 10px; margin-top: 12px; }
-    .date-group:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
-    .date-group h3 { margin: 0 0 8px; color: #1a4d2e; }
-    .person-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid #eee; padding: 9px 0; }
-    .person-row:first-of-type { border-top: 0; }
-    .person-row strong { display: block; }
-    .person-row small { color: #666; }
-    .person-actions { display: flex; gap: 5px; flex-shrink: 0; }
-    .person-actions button { padding: 6px 9px; font-size: 12px; }
     #printHeading { display: none; }
     #installBtn { display: none; }
     #installBtn.show { display: inline-block; }
@@ -63,25 +54,37 @@
     .role-options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .role-options button { min-height: 86px; font-size: 17px; }
     .role-options button span { display: block; font-size: 27px; margin-bottom: 5px; }
+    #adminPinForm { margin-top: 16px; text-align: left; }
+    #adminPinForm button { margin-top: 10px; width: 100%; }
+    #pinError { margin-top: 8px; color: #b42318; font-size: 13px; }
     .role-note { display: block; margin-top: 16px; color: #777; font-size: 11px; line-height: 1.45; }
+    .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; min-width: 720px; border-collapse: collapse; background: white; }
+    th, td { padding: 10px 12px; border: 1px solid #dfe5e1; text-align: left; vertical-align: top; font-size: 13px; }
+    th { background: #e8f0ea; color: #1a4d2e; white-space: nowrap; }
+    tbody tr:nth-child(even) { background: #f8faf8; }
+    .table-actions { display: flex; gap: 6px; white-space: nowrap; }
+    .table-actions button { padding: 6px 9px; font-size: 12px; }
     body[data-role="user"] [data-tab="tambah"],
     body[data-role="user"] #view-tambah,
     body[data-role="user"] .person-editor,
-    body[data-role="user"] .person-actions,
+    body[data-role="user"] .table-actions,
     body[data-role="user"] #importBtn { display: none !important; }
     @keyframes loading { from { transform: translateX(0); } to { transform: translateX(150%); } }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-    @page { size: A4 portrait; margin: 12mm; }
+    @page { size: A4 landscape; margin: 10mm; }
     @media print {
       body { background: white; color: black; }
-      header, .tabs, #view-tambah, #view-personel, .toolbar, .person-actions, #installBtn, #roleScreen, #splashScreen, #changeRoleBtn { display: none !important; }
+      header, .tabs, #view-tambah, #view-personel, .toolbar, .table-actions, #installBtn, #roleScreen, #splashScreen, #changeRoleBtn, #appMessage { display: none !important; }
       main { max-width: none; padding: 0; margin: 0; }
       #appContent, #view-jadwal { display: block !important; }
-      #printHeading { display: block; margin: 0 0 14px; text-align: center; }
+      #printHeading { display: block; margin: 0 0 12px; text-align: center; }
       #printHeading h1 { margin: 0 0 4px; font-size: 18pt; }
       #printHeading p { margin: 0; font-size: 10pt; }
-      .card { box-shadow: none; border: 1px solid #aaa; border-left: 4px solid #1a4d2e; break-inside: avoid; page-break-inside: avoid; }
-      .date-group { break-inside: avoid; page-break-inside: avoid; }
+      .card { box-shadow: none; border: 0; padding: 0; }
+      .table-wrap { overflow: visible; }
+      table { min-width: 0; width: 100%; }
+      th, td { padding: 6px; font-size: 10pt; }
     }
   </style>
 </head>
@@ -97,12 +100,18 @@
   <section id="roleScreen" hidden aria-labelledby="roleTitle">
     <div class="role-panel">
       <h2 id="roleTitle">Pilih penggunaan aplikasi</h2>
-      <p>Pilih peran untuk melanjutkan.</p>
+      <p>User dapat langsung melihat seluruh jadwal.</p>
       <div class="role-options">
         <button type="button" data-role-choice="admin"><span aria-hidden="true">🛠️</span>Admin</button>
         <button type="button" class="secondary" data-role-choice="user"><span aria-hidden="true">👤</span>User</button>
       </div>
-      <small class="role-note">Pilihan peran ini hanya mengatur tampilan. Tanpa login, pilihan Admin tidak dapat membatasi siapa yang mengubah data.</small>
+      <form id="adminPinForm" hidden>
+        <label for="adminPin">PIN Admin</label>
+        <input id="adminPin" type="password" inputmode="numeric" autocomplete="one-time-code" maxlength="5" pattern="[0-9]{5}" placeholder="Masukkan PIN 5 digit" required>
+        <button type="submit">Masuk sebagai Admin</button>
+        <div id="pinError" role="alert" hidden></div>
+      </form>
+      <small class="role-note">PIN yang ditanam di aplikasi statis hanya menyembunyikan tampilan; bukan pengamanan data. Untuk keamanan sungguhan, validasi PIN harus dilakukan di server.</small>
     </div>
   </section>
   <header>
@@ -119,21 +128,19 @@
         <button type="button" data-tab="tambah">➕ Tambah jadwal</button>
         <button type="button" data-tab="personel">👥 Personel</button>
       </nav>
-
       <section id="view-jadwal" class="view">
         <div id="printHeading"><h1>Jadwal Piket Kodim 1609/Buleleng</h1><p id="printDate"></p></div>
         <div class="card toolbar">
           <div class="row">
             <input type="date" id="filterTgl" aria-label="Filter tanggal">
             <button type="button" class="secondary" id="resetFilterBtn">Reset</button>
-            <button type="button" id="printBtn">🖨️ Cetak PDF A4</button>
+            <button type="button" id="printBtn">🖨️ Cetak PDF A4 Landscape</button>
             <span class="spacer"></span>
             <button type="button" class="secondary" id="importBtn">Impor jadwal lama</button>
           </div>
         </div>
         <div id="listJadwal" class="card"><p class="muted">Memuat jadwal...</p></div>
       </section>
-
       <section id="view-tambah" class="view" hidden>
         <div class="card">
           <h2 id="jadwalFormTitle">Tambah jadwal</h2>
@@ -149,7 +156,6 @@
           </div>
         </div>
       </section>
-
       <section id="view-personel" class="view" hidden>
         <div class="card person-editor">
           <h2>Tambah / Ubah Personel</h2>

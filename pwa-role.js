@@ -1,11 +1,14 @@
 const SPLASH_DURATION_MS = 2000;
+const ADMIN_PIN = '12345';
 const splash = document.getElementById('splashScreen');
 const roleScreen = document.getElementById('roleScreen');
 const appContent = document.getElementById('appContent');
 const installButton = document.getElementById('installBtn');
+const pinForm = document.getElementById('adminPinForm');
+const pinInput = document.getElementById('adminPin');
+const pinError = document.getElementById('pinError');
 let deferredInstallPrompt = null;
 
-// Register the PWA worker from the GitHub Pages app scope.
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js', { scope: './' })
@@ -13,24 +16,43 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-// Show the branded splash for two seconds, then let the user choose a view.
 window.setTimeout(() => {
   splash.hidden = true;
   roleScreen.hidden = false;
 }, SPLASH_DURATION_MS);
 
-document.querySelectorAll('[data-role-choice]').forEach((button) => {
-  button.addEventListener('click', () => {
-    const role = button.dataset.roleChoice;
-    document.body.dataset.role = role;
-    roleScreen.hidden = true;
-    appContent.hidden = false;
-    window.dispatchEvent(new CustomEvent('app-role-selected', { detail: { role } }));
-  });
-});
+function openDashboard(role) {
+  document.body.dataset.role = role;
+  roleScreen.hidden = true;
+  appContent.hidden = false;
+  pinForm.hidden = true;
+  pinInput.value = '';
+  pinError.hidden = true;
+  window.dispatchEvent(new CustomEvent('app-role-selected', { detail: { role } }));
+}
 
+document.querySelector('[data-role-choice="admin"]').addEventListener('click', () => {
+  pinForm.hidden = false;
+  pinError.hidden = true;
+  pinInput.focus();
+});
+document.querySelector('[data-role-choice="user"]').addEventListener('click', () => openDashboard('user'));
+pinForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (pinInput.value !== ADMIN_PIN) {
+    pinError.textContent = 'PIN Admin salah. Periksa kembali lalu coba lagi.';
+    pinError.hidden = false;
+    pinInput.select();
+    return;
+  }
+  openDashboard('admin');
+});
 document.getElementById('changeRoleBtn').addEventListener('click', () => {
   appContent.hidden = true;
+  document.body.removeAttribute('data-role');
+  pinForm.hidden = true;
+  pinInput.value = '';
+  pinError.hidden = true;
   roleScreen.hidden = false;
 });
 

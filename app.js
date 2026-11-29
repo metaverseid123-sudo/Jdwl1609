@@ -1,12 +1,12 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './supabase-config.js';
 
-// No sign-in is used. Supabase RLS grants anonymous access as configured in supabase-schema.sql.
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyyQuIGx_TVP3K8fCDlGTvj_pUA_Pw0dtit3nqne-e9rMVqiYkAjuxBrA9LKY08DlIySA/exec';
 const $ = (id) => document.getElementById(id);
 let personnel = [];
 let scheduleRows = [];
+let currentRole = null;
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (char) => ({
@@ -20,10 +20,10 @@ function showMessage(id, text, isError = false) {
   el.classList.toggle('error', isError);
 }
 function formatDate(value) {
-  if (!value) return 'Tanggal tidak tersedia';
+  if (!value) return '-';
   const date = new Date(`${String(value).slice(0, 10)}T00:00:00`);
   return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleDateString('id-ID', {
-    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+    day: '2-digit', month: '2-digit', year: 'numeric'
   });
 }
 function api(action, extra = {}) {
@@ -35,7 +35,7 @@ function api(action, extra = {}) {
     return response.json();
   });
 }
-
+function isAdmin() { return currentRole === 'admin'; }
 function switchTab(name) {
   document.querySelectorAll('.tabs button').forEach((button) => button.classList.toggle('active', button.dataset.tab === name));
   document.querySelectorAll('.view').forEach((view) => { view.hidden = view.id !== `view-${name}`; });
@@ -43,8 +43,13 @@ function switchTab(name) {
   if (name === 'personel') loadPersonel();
 }
 document.querySelectorAll('.tabs button').forEach((button) => button.addEventListener('click', () => switchTab(button.dataset.tab)));
+window.addEventListener('app-role-selected', async (event) => {
+  currentRole = event.detail.role;
+  await Promise.all([loadJadwal(), loadPersonel()]);
+});
 
 async function loadPersonel() {
+  if (!currentRole) return;
   try {
     const result = await api('getPersonel');
     if (!result.ok) throw new Error(result.error || 'Gagal memuat personel.');
@@ -64,15 +69,14 @@ function renderPersonel() {
     container.innerHTML = '<p class="muted">Belum ada personel.</p>';
     return;
   }
-  container.innerHTML = personnel.map((person) => `
-    <div class="person-row">
-      <div><strong>${escapeHtml(person.Nama || '-')}</strong><small>${escapeHtml(person.Pangkat || '-')} · Koramil ${escapeHtml(person.Koramil || '-')} · ${escapeHtml(person.Email || '-')}</small></div>
-      <div class="person-actions"><button type="button" data-edit-person="${escapeHtml(person.ID)}">Edit</button><button type="button" class="danger" data-delete-person="${escapeHtml(person.ID)}">Hapus</button></div>
-    </div>`).join('');
+  container.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Nama</th><th>Pangkat</th><th>Koramil</th><th>Email</th>${isAdmin() ? '<th>Aksi</th>' : ''}</tr></thead><tbody>${personnel.map((person) => `
+    <tr><td>${escapeHtml(person.Nama || '-')}</td><td>${escapeHtml(person.Pangkat || '-')}</td><td>${escapeHtml(person.Koramil || '-')}</td><td>${escapeHtml(person.Email || '-')}</td>
+    ${isAdmin() ? `<td><div class="table-actions"><button type="button" data-edit-person="${escapeHtml(person.ID)}">Edit</button><button type="button" class="danger" data-delete-person="${escapeHtml(person.ID)}">Hapus</button></div></td>` : ''}</tr>`).join('')}</tbody></table></div>`;
 }
 $('listPersonel').addEventListener('click', async (event) => {
   const editId = event.target.dataset.editPerson;
   const deleteId = event.target.dataset.deletePerson;
+  if (!isAdmin()) return;
   if (editId) {
     const person = personnel.find((item) => String(item.ID) === editId);
     if (!person) return;
@@ -94,6 +98,7 @@ $('listPersonel').addEventListener('click', async (event) => {
   }
 });
 $('savePersonelBtn').addEventListener('click', async () => {
+  if (!isAdmin()) return;
   const data = {
     ID: $('pEditId').value || '', Nama: $('pNama').value.trim(),
     Pangkat: $('pPangkat').value.trim(), Koramil: $('pKoramil').value,
@@ -111,27 +116,16 @@ $('savePersonelBtn').addEventListener('click', async () => {
 
 function renderJadwal(rows) {
   const container = $('listJadwal');
-  const grouped = new Map();
-  rows.forEach((row) => {
-    const key = String(row.tanggal).slice(0, 10);
-    if (!grouped.has(key)) grouped.set(key, []);
-    grouped.get(key).push(row);
-  });
-  if (!grouped.size) {
+  if (!rows.length) {
     container.innerHTML = '<p class="muted">Belum ada jadwal pada tanggal ini.</p>';
     return;
   }
-  container.innerHTML = [...grouped.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, people]) => `
-    <section class="date-group">
-      <h3>${escapeHtml(formatDate(date))}</h3>
-      ${people.map((row) => `
-        <div class="person-row">
-          <div><strong>${escapeHtml(row.nama || '-')}</strong><small>Koramil ${escapeHtml(row.koramil || '-')} ${row.keterangan ? `· ${escapeHtml(row.keterangan)}` : ''}</small></div>
-          <div class="person-actions"><button type="button" data-edit-schedule="${escapeHtml(row.id)}">Edit</button><button type="button" class="danger" data-delete-schedule="${escapeHtml(row.id)}">Hapus</button></div>
-        </div>`).join('')}
-    </section>`).join('');
+  container.innerHTML = `<div class="table-wrap"><table><thead><tr><th>No.</th><th>Tanggal</th><th>Nama Personel</th><th>Koramil</th><th>Keterangan</th>${isAdmin() ? '<th>Aksi</th>' : ''}</tr></thead><tbody>${rows.map((row, index) => `
+    <tr><td>${index + 1}</td><td>${escapeHtml(formatDate(row.tanggal))}</td><td>${escapeHtml(row.nama || '-')}</td><td>${escapeHtml(row.koramil || '-')}</td><td>${escapeHtml(row.keterangan || '-')}</td>
+    ${isAdmin() ? `<td><div class="table-actions"><button type="button" data-edit-schedule="${escapeHtml(row.id)}">Edit</button><button type="button" class="danger" data-delete-schedule="${escapeHtml(row.id)}">Hapus</button></div></td>` : ''}</tr>`).join('')}</tbody></table></div>`;
 }
 async function loadJadwal() {
+  if (!currentRole) return;
   $('listJadwal').innerHTML = '<p class="muted">Memuat jadwal...</p>';
   let query = supabase.from('jadwal_piket').select('*').order('tanggal').order('nama');
   const filter = $('filterTgl').value;
@@ -148,10 +142,9 @@ $('filterTgl').addEventListener('change', loadJadwal);
 $('resetFilterBtn').addEventListener('click', () => { $('filterTgl').value = ''; loadJadwal(); });
 $('printBtn').addEventListener('click', () => {
   if (!scheduleRows.length) return showMessage('appMessage', 'Tidak ada jadwal untuk dicetak.', true);
-  $('printDate').textContent = $('filterTgl').value ? formatDate($('filterTgl').value) : 'Semua tanggal';
+  $('printDate').textContent = $('filterTgl').value ? `Tanggal ${formatDate($('filterTgl').value)}` : 'Seluruh jadwal';
   window.print();
 });
-
 function resetJadwalForm() {
   $('editId').value = ''; $('tgl').value = ''; $('ket').value = '';
   Array.from($('personelJadwal').options).forEach((option) => { option.selected = false; });
@@ -162,6 +155,7 @@ function resetJadwalForm() {
 }
 $('cancelEditBtn').addEventListener('click', resetJadwalForm);
 $('saveJadwalBtn').addEventListener('click', async () => {
+  if (!isAdmin()) return showMessage('appMessage', 'Fitur ini khusus Admin.', true);
   const tanggal = $('tgl').value;
   const ids = Array.from($('personelJadwal').selectedOptions).map((option) => option.value);
   if (!tanggal || !ids.length) return showMessage('appMessage', 'Isi tanggal dan pilih minimal satu personel.', true);
@@ -169,13 +163,7 @@ $('saveJadwalBtn').addEventListener('click', async () => {
   if (editId && ids.length !== 1) return showMessage('appMessage', 'Saat mengedit satu baris, pilih tepat satu personel.', true);
   const records = ids.map((id) => {
     const person = personnel.find((item) => String(item.ID) === id);
-    return {
-      tanggal,
-      id_personel: id,
-      nama: person?.Nama || 'Tanpa nama',
-      koramil: person?.Koramil || '',
-      keterangan: $('ket').value.trim()
-    };
+    return { tanggal, id_personel: id, nama: person?.Nama || 'Tanpa nama', koramil: person?.Koramil || '', keterangan: $('ket').value.trim() };
   });
   try {
     if (editId) {
@@ -189,19 +177,18 @@ $('saveJadwalBtn').addEventListener('click', async () => {
       if (!newRecords.length) return showMessage('appMessage', 'Semua personel yang dipilih sudah terjadwal pada tanggal tersebut.', true);
       const { error } = await supabase.from('jadwal_piket').insert(newRecords);
       if (error) throw error;
-      if (newRecords.length !== records.length) showMessage('appMessage', 'Jadwal baru tersimpan; personel yang sudah terdaftar pada tanggal itu dilewati.');
+      if (newRecords.length !== records.length) showMessage('appMessage', 'Personel yang sudah tercatat pada tanggal tersebut dilewati.');
     }
     resetJadwalForm();
     await loadJadwal();
     if (!$('appMessage').textContent) showMessage('appMessage', 'Jadwal tersimpan.');
     switchTab('jadwal');
-  } catch (error) {
-    showMessage('appMessage', `Gagal menyimpan jadwal: ${error.message}`, true);
-  }
+  } catch (error) { showMessage('appMessage', `Gagal menyimpan jadwal: ${error.message}`, true); }
 });
 $('listJadwal').addEventListener('click', async (event) => {
   const editId = event.target.dataset.editSchedule;
   const deleteId = event.target.dataset.deleteSchedule;
+  if (!isAdmin()) return;
   if (editId) {
     const row = scheduleRows.find((item) => String(item.id) === editId);
     if (!row) return;
@@ -221,19 +208,15 @@ $('listJadwal').addEventListener('click', async (event) => {
     else { showMessage('appMessage', 'Jadwal dihapus.'); await loadJadwal(); }
   }
 });
-
 $('importBtn').addEventListener('click', async () => {
-  if (!confirm('Impor jadwal lama dari Apps Script ke Supabase? Jadwal yang sudah ada tidak ditimpa.')) return;
+  if (!isAdmin() || !confirm('Impor jadwal lama dari Apps Script ke Supabase? Jadwal yang sudah ada tidak ditimpa.')) return;
   showMessage('appMessage', 'Mengambil jadwal lama...');
   try {
     const result = await api('getJadwal');
     if (!result.ok) throw new Error(result.error || 'Gagal membaca jadwal lama.');
     const records = (result.data || []).map((row) => ({
-      tanggal: String(row.Tanggal || '').slice(0, 10),
-      id_personel: String(row.ID_Personel || ''),
-      nama: String(row.Nama || ''),
-      koramil: String(row.Koramil || ''),
-      keterangan: String(row.Keterangan || '')
+      tanggal: String(row.Tanggal || '').slice(0, 10), id_personel: String(row.ID_Personel || ''),
+      nama: String(row.Nama || ''), koramil: String(row.Koramil || ''), keterangan: String(row.Keterangan || '')
     })).filter((row) => /^\d{4}-\d{2}-\d{2}$/.test(row.tanggal) && row.id_personel);
     if (!records.length) throw new Error('Tidak ada baris lama yang valid untuk diimpor.');
     const { error } = await supabase.from('jadwal_piket').upsert(records, { onConflict: 'tanggal,id_personel', ignoreDuplicates: true });
@@ -242,5 +225,3 @@ $('importBtn').addEventListener('click', async () => {
     await loadJadwal();
   } catch (error) { showMessage('appMessage', `Impor gagal: ${error.message}`, true); }
 });
-
-await Promise.all([loadJadwal(), loadPersonel()]);
